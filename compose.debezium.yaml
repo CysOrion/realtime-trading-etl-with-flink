@@ -1,0 +1,39 @@
+services:
+  dbz:
+    image: quay.io/debezium/connect:3.7
+    depends_on:
+      kafka:
+        condition: service_healthy
+      pg:
+        condition: service_started
+    environment:
+      BOOTSTRAP_SERVERS: "kafka:9092"
+      GROUP_ID: "trading-connect"
+      CONFIG_STORAGE_TOPIC: "trading-connect-configs"
+      OFFSET_STORAGE_TOPIC: "trading-connect-offsets"
+      STATUS_STORAGE_TOPIC: "trading-connect-status"
+      CONNECT_CONFIG_STORAGE_REPLICATION_FACTOR: "1"
+      CONNECT_OFFSET_STORAGE_REPLICATION_FACTOR: "1"
+      CONNECT_STATUS_STORAGE_REPLICATION_FACTOR: "1"
+      CONNECT_OFFSET_STORAGE_PARTITIONS: "1"
+      CONNECT_STATUS_STORAGE_PARTITIONS: "1"
+      REST_HOST_NAME: "0.0.0.0"
+      ADVERTISED_HOST_NAME: "debezium"
+    ports:
+      - "127.0.0.1:8083:8083"
+
+  dbz-register:
+    image: curlimages/curl:8.23.0
+    depends_on:
+      - dbz
+    volumes:
+      - ./debezium/debezium.json:/etc/debezium/debezium.json:ro
+      - ./debezium/debezium.json:/etc/debezium/debezium-append-only.json:ro
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        exec curl --fail --silent --show-error --output /dev/null \
+          --retry 30 --retry-all-errors --retry-delay 2 --max-time 10 \
+          --request PUT --header 'Content-Type: application/json' \
+          --data-binary @/etc/debezium/debezium.json \
+          "http://dbz:8083/connectors/dbz/config"

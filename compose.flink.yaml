@@ -1,0 +1,50 @@
+
+
+x-flink-mnts: &flink-mnts
+  - ./flink/lib/flink-connector-jdbc-core-4.1.0-2.2.jar:/opt/flink/lib/flink-connector-jdbc-core-4.1.0-2.2.jar:ro
+  - ./flink/lib/flink-connector-jdbc-postgres-4.1.0-2.2.jar:/opt/flink/lib/flink-connector-jdbc-postgres-4.1.0-2.2.jar:ro
+  - ./flink/lib/flink-sql-connector-kafka-5.1.0-2.2.jar:/opt/flink/lib/flink-sql-connector-kafka-5.1.0-2.2.jar:ro
+  - ./flink/lib/flink-sql-avro-confluent-registry-2.2.1.jar:/opt/flink/lib/flink-sql-avro-confluent-registry-2.2.1.jar:ro
+  - ./flink/lib/postgresql-42.7.15.jar:/opt/flink/lib/postgresql-42.7.15.jar:ro
+  - ./flink/lib/openlineage-java-1.55.0.jar:/opt/flink/lib/openlineage-java-1.55.0.jar:ro
+  - ./flink/lib/openlineage-sql-java-1.55.0.jar:/opt/flink/lib/openlineage-sql-java-1.55.0.jar:ro
+
+services:
+  jobmanager:
+    image: flink:2.2.1
+    ports:
+      - "8081:8081"
+    command: jobmanager
+    volumes: *flink-mnts
+    environment:
+      - |
+        FLINK_PROPERTIES=
+        jobmanager.rpc.address: jobmanager
+
+  taskmanager:
+    image: flink:2.2.1
+    depends_on:
+      - jobmanager
+    command: taskmanager
+    volumes: *flink-mnts
+    scale: 1
+    environment:
+      - |
+        FLINK_PROPERTIES=
+        jobmanager.rpc.address: jobmanager
+        taskmanager.numberOfTaskSlots: 3
+
+  sql-client:
+    image: flink:2.2.1
+    depends_on:
+      - jobmanager
+    command: ["bin/sql-client.sh"]
+    volumes_from:
+      - jobmanager:ro
+    volumes:
+      - ./flink/pipelines:/mnt/pipelines:ro
+    environment:
+      - |
+        FLINK_PROPERTIES=
+        jobmanager.rpc.address: jobmanager
+        rest.address: jobmanager

@@ -1,0 +1,28 @@
+{
+  "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
+  "database.hostname": "pg",
+  "database.port": "5432",
+  "database.user": "dbz",
+  "database.password": "dbz",
+  "database.dbname": "source_db",
+  "topic.prefix": "source_db",
+  "table.include.list": "public.position,public.deal,public.orders,public.tick_price",
+  "plugin.name": "pgoutput",
+  "publication.name": "all_tables",
+  "publication.autocreate.mode": "disabled",
+  "slot.name": "dbz",
+  "snapshot.mode": "when_needed",
+  "decimal.handling.mode": "string",
+  "time.precision.mode": "isostring",
+  "topic.creation.default.replication.factor": "1",
+  "topic.creation.default.partitions": "3",
+  
+  "transforms": "routeTicks",
+  "transforms.routeTicks.type": "io.debezium.transforms.partitions.PartitionRouting",
+  "transforms.routeTicks.partition.payload.fields": "change.symbol",
+  "transforms.routeTicks.partition.topic.num": "3",
+  "transforms.routeTicks.predicate": "isTickTopic",
+  "predicates": "isTickTopic",
+  "predicates.isTickTopic.type": "org.apache.kafka.connect.transforms.predicates.TopicNameMatches",
+  "predicates.isTickTopic.pattern": "source_db\\.public\\.tick_price"
+}

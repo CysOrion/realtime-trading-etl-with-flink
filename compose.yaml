@@ -1,0 +1,5 @@
+include:
+  - compose.pg.yaml
+  - compose.flink.yaml
+  - compose.kafka.yaml
+  - compose.debezium.yaml
